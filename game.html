@@ -3234,8 +3234,8 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
         if (!sc && p.scene && /^[0-9a-f-]{36}$/.test(p.scene) && !p.room) { p.room = { id: p.scene, mine: '', status: 'playing' }; }
         if (p.room && !sc) { where = (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（待合室）'); ic = '⛏️'; btn = '<button type="button" data-warp="' + esc(p.room.id) + '">近くに行く</button>'; }
         else if (sc && WARP_SC[sc]) { where = WARP_SC[sc][0]; ic = WARP_SC[sc][2]; btn = '<button type="button" data-wsc="' + sc + '" data-wid="' + esc(p.id) + '">近くに行く</button>'; }
-        else if (p.act === 'dig' || p.act === 'kill') { where = '鉱山でひとり掘り中（ひとり用は近くに行けません）'; ic = '⛏️'; }
-        else { where = p.place === 'game' ? 'ゲーム中（ひとり用の画面：店・本・地図など）' : 'チャット中'; ic = p.place === 'game' ? '🎲' : '💬'; }
+        else if (p.act === 'dig' || p.act === 'kill') { where = '鉱山でひとり掘り中'; ic = '⛏️'; btn = '<button type="button" disabled style="opacity:.45">ひとり用で行けません</button>'; }
+        else { where = p.place === 'game' ? 'ゲーム中（ひとり用の画面：店・本・地図など）' : 'チャット中'; btn = p.place === 'game' ? '<button type="button" disabled style="opacity:.45">ひとり用で行けません</button>' : ''; ic = p.place === 'game' ? '🎲' : '💬'; }
         h += '<div class="it"><div class="ic">' + ic + '</div><div class="tx"><b>' + esc(p.name) + '</b>Lv' + p.lv + '　' + esc(where) + '</div>' + btn + '</div>';
       });
       box.innerHTML = h;
