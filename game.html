@@ -1229,7 +1229,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       <svg id="mapSvg" viewBox="0 -87 720 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div id="pins"></div>
     </div>
-    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v57（店主だけ：遊んでいる人の一覧と一緒に行くボタン・チュートリアルの詰まりを修正・合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
+    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v57（店主だけ：遊んでいる人のいる場所へ近くに行くボタン・チュートリアルの詰まりを修正・合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
     <p class="tiny" style="margin:6px 14px 0">ピンは実際の場所です（ヤワーだけ、コロイッドに近すぎるので少しずらした）。エリアは、レベルが上がると順番に開くよ</p>
     <div class="quest" id="quest"></div>
     <div id="mapList"></div>
@@ -3217,21 +3217,43 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
   function amHostOf(r) { return r && r.host === myMid; }
   /* 店主だけ：いま遊んでいる人の一覧と、鉱山の部屋に「ふつうに」入る（opa-warp。入ったことは誰にも知らせない） */
   function warpApi(o) { o.token = token; return fetch(API.replace(/opa-game$/, 'opa-warp'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+  var WARP_SC = { town: ['オパ会の町', 'openTown', '🏘️'], cafe: ['カフェ', 'openCafe', '☕'], post: ['郵便局', 'openPostRoom', '📮'], arcade: ['ゲームセンター', 'openArcRoom', '🎮'], lib: ['図書館', 'openLibRoom', '📚'], lobby: ['ロビー', 'openHall', '🛋️'], rest: ['休憩所', 'openRest', '🍵'], arena: ['広場（アリーナ）', 'openArena', '⚔️'] };
+  var WARP_FN = { openTown: function () { return openTown(); }, openCafe: function () { return openCafe(); }, openPostRoom: function () { return openPostRoom(); }, openArcRoom: function () { return openArcRoom(); }, openLibRoom: function () { return openLibRoom(); }, openHall: function () { return openHall(); }, openRest: function () { return openRest(); }, openArena: function () { return openArena(); } };
   function warpList() {
     if (!mailAdmin()) return;
     var box = document.createElement('div'); box.id = 'warpBox'; $('ptyList').appendChild(box);
-    box.innerHTML = '<div class="sec">🧭 いま遊んでいる人（店主だけに見えます）</div><p class="tiny">しらべてるよ…</p>';
-    warpApi({ action: 'online' }).then(function (j) {
-      var ps = (j && j.players) || [], h = '<div class="sec">🧭 いま遊んでいる人（店主だけに見えます）</div>';
+    var HEAD = '<div class="sec">🧭 いま遊んでいる人（店主だけに見えます）</div>';
+    box.innerHTML = HEAD + '<p class="tiny">しらべてるよ…（2〜3秒）</p>';
+    var ps = null, at = null;
+    function paint() {
+      if (!ps || !at) return;
+      var h = HEAD;
       if (!ps.length) h += '<p class="tiny">いま、遊んでいる人はいないよ</p>';
       ps.forEach(function (p) {
-        var m = p.room ? MBY[p.room.mine] : null, where = p.room ? (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（集合中）') : (p.place === 'game' ? 'ゲーム中（街など）' : 'チャット中');
-        h += '<div class="it"><div class="ic">' + (p.room ? '⛏️' : (p.place === 'game' ? '🏘️' : '💬')) + '</div><div class="tx"><b>' + esc(p.name) + '</b>Lv' + p.lv + '　' + esc(where) + '</div>' + (p.room ? '<button type="button" data-warp="' + esc(p.room.id) + '">一緒に行く</button>' : '') + '</div>';
+        var sc = at[p.id], m = p.room ? MBY[p.room.mine] : null, where, ic, btn = '';
+        if (p.room && !sc) { where = (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（待合室）'); ic = '⛏️'; btn = '<button type="button" data-warp="' + esc(p.room.id) + '">近くに行く</button>'; }
+        else if (sc && WARP_SC[sc]) { where = WARP_SC[sc][0]; ic = WARP_SC[sc][2]; btn = '<button type="button" data-wsc="' + sc + '" data-wid="' + esc(p.id) + '">近くに行く</button>'; }
+        else { where = p.place === 'game' ? 'ゲーム中（場所は特定できず）' : 'チャット中'; ic = p.place === 'game' ? '🎲' : '💬'; }
+        h += '<div class="it"><div class="ic">' + ic + '</div><div class="tx"><b>' + esc(p.name) + '</b>Lv' + p.lv + '　' + esc(where) + '</div>' + btn + '</div>';
       });
       box.innerHTML = h;
-    }).catch(function () { box.innerHTML = '<p class="tiny">一覧を読み込めませんでした</p>'; });
+    }
+    warpApi({ action: 'online' }).then(function (j) { ps = (j && j.players) || []; paint(); }).catch(function () { box.innerHTML = '<p class="tiny">一覧を読み込めませんでした</p>'; });
+    RT.scan(Object.keys(WARP_SC), function (a) { at = a || {}; paint(); });
+  }
+  // その人のいる場所に入って、キャラのすぐ近くに立つ（入ったことは誰にも知らせない）
+  function warpToScene(sc, id) {
+    var d = WARP_SC[sc]; if (!d) return;
+    $('ptySheet').classList.remove('on'); 
+    try { WARP_FN[d[1]](); } catch (e) { toast('入れませんでした'); return; }
+    var tries = 0, t = setInterval(function () {
+      tries++; var pr = peers[id];
+      if (pr && pr.got !== false && typeof pr.x === 'number') { clearInterval(t); hero.x = pr.x + 46; hero.y = pr.y; try { updHero(); } catch (e) {} toast(d[0] + 'に入ったよ'); }
+      else if (tries > 24) { clearInterval(t); toast(d[0] + 'に入ったよ（その人はもういないかも）'); }
+    }, 300);
   }
   $('ptyList').addEventListener('click', function (e) {
+    var ws = e.target.closest('[data-wsc]'); if (ws) { warpToScene(ws.dataset.wsc, ws.dataset.wid); return; }
     var wp = e.target.closest('[data-warp]');
     if (wp) { if (wp.disabled) return; wp.disabled = true;
       warpApi({ action: 'join', room: wp.dataset.warp }).then(function (j) {
@@ -3299,7 +3321,29 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       });
     }
     function leave() { if (cur) { try { cur.leave(); } catch (e) {} cur = null; } }
-    return { join: join, leave: leave, track: function (m) { if (cur && cur.track) cur.track(m); }, send: function (p) { if (cur) cur.send(p); }, on: function () { return !!cur; } };
+    // 店主の「どこにいるか」探し：各場所の通信路をのぞくだけ（自分は載らない＝誰にも見えない）。names の各場所にいる人の id を返す
+    function scan(names, cb) {
+      loadLib(function (ok) {
+        if (!ok) { cb({}); return; }
+        var cl = null, chs = [];
+        try {
+          cl = window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 5 } }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+          names.forEach(function (n) {
+            var ch = cl.channel('opagame:' + n, { config: { broadcast: { self: false }, presence: { key: 'obs' + Math.random().toString(36).slice(2) } } });
+            ch.on('presence', { event: 'sync' }, function () {});
+            ch.subscribe(function () {});
+            chs.push({ n: n, ch: ch });
+          });
+        } catch (e) { cb({}); return; }
+        setTimeout(function () {
+          var at = {};
+          chs.forEach(function (c) { try { var st = c.ch.presenceState(); Object.keys(st).forEach(function (k) { var m = st[k][0]; if (m && m.id) at[m.id] = c.n; }); } catch (e) {} });
+          try { chs.forEach(function (c) { cl.removeChannel(c.ch); }); } catch (e) {}
+          cb(at);
+        }, 2500);
+      });
+    }
+    return { scan: scan, join: join, leave: leave, track: function (m) { if (cur && cur.track) cur.track(m); }, send: function (p) { if (cur) cur.send(p); }, on: function () { return !!cur; } };
   })();
   var gmTalkAt = 0;
   var rtOn = false, peers = {}, rtLast = 0, rtWas = false, shared = false;
