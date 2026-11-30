@@ -1229,7 +1229,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       <svg id="mapSvg" viewBox="0 -87 720 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div id="pins"></div>
     </div>
-    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v55（合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
+    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v57（店主だけ：遊んでいる人の一覧と一緒に行くボタン・チュートリアルの詰まりを修正・合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
     <p class="tiny" style="margin:6px 14px 0">ピンは実際の場所です（ヤワーだけ、コロイッドに近すぎるので少しずらした）。エリアは、レベルが上がると順番に開くよ</p>
     <div class="quest" id="quest"></div>
     <div id="mapList"></div>
@@ -3210,11 +3210,36 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
           if (!ms.length) h += '<p class="tiny">開いてる鉱山が、まだないよ</p>';
         }
         $('ptyList').innerHTML = h; window._ptyMine = mine;
+        warpList();
       });
     }).catch(function () { $('ptyList').innerHTML = '<p class="tiny">つながりませんでした。もう一度お試しください</p>'; });
   });
   function amHostOf(r) { return r && r.host === myMid; }
+  /* 店主だけ：いま遊んでいる人の一覧と、鉱山の部屋に「ふつうに」入る（opa-warp。入ったことは誰にも知らせない） */
+  function warpApi(o) { o.token = token; return fetch(API.replace(/opa-game$/, 'opa-warp'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+  function warpList() {
+    if (!mailAdmin()) return;
+    var box = document.createElement('div'); box.id = 'warpBox'; $('ptyList').appendChild(box);
+    box.innerHTML = '<div class="sec">🧭 いま遊んでいる人（店主だけに見えます）</div><p class="tiny">しらべてるよ…</p>';
+    warpApi({ action: 'online' }).then(function (j) {
+      var ps = (j && j.players) || [], h = '<div class="sec">🧭 いま遊んでいる人（店主だけに見えます）</div>';
+      if (!ps.length) h += '<p class="tiny">いま、遊んでいる人はいないよ</p>';
+      ps.forEach(function (p) {
+        var m = p.room ? MBY[p.room.mine] : null, where = p.room ? (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（集合中）') : (p.place === 'game' ? 'ゲーム中（街など）' : 'チャット中');
+        h += '<div class="it"><div class="ic">' + (p.room ? '⛏️' : (p.place === 'game' ? '🏘️' : '💬')) + '</div><div class="tx"><b>' + esc(p.name) + '</b>Lv' + p.lv + '　' + esc(where) + '</div>' + (p.room ? '<button type="button" data-warp="' + esc(p.room.id) + '">一緒に行く</button>' : '') + '</div>';
+      });
+      box.innerHTML = h;
+    }).catch(function () { box.innerHTML = '<p class="tiny">一覧を読み込めませんでした</p>'; });
+  }
   $('ptyList').addEventListener('click', function (e) {
+    var wp = e.target.closest('[data-warp]');
+    if (wp) { if (wp.disabled) return; wp.disabled = true;
+      warpApi({ action: 'join', room: wp.dataset.warp }).then(function (j) {
+        wp.disabled = false;
+        if (j.room) { $('ptySheet').classList.remove('on'); room = j.room; if (room.status === 'playing') beginParty(); else openLobby(j.room); }
+        else toast(j.message || '入れませんでした');
+      }).catch(function () { wp.disabled = false; toast('つながりませんでした'); });
+      return; }
     var bk = e.target.closest('[data-back]'); if (bk && window._ptyMine) { $('ptySheet').classList.remove('on'); openLobby(window._ptyMine); return; }
     var pj = e.target.closest('[data-pj]');
     if (pj) { if (pj.disabled) return; pj.disabled = true;
@@ -10346,7 +10371,7 @@ var TB = {
     { k: 'intro' },
     { k: 'shop', t: '🏪 ショップに入ろう', s: '光る矢印の「ショップ」をタップして、お店に入ろう。入れたらクリア！', door: 'shop', test: function () { return $('bag').classList.contains('on') && (bagTab === 1 || !!TUT.doors.shop); }, n: '装備はここで買えるよ。' },
     { k: 'buy', t: '🎁 ミミから最初の武器をもらおう', s: 'ミミが、最初の1本目をプレゼントしてくれるよ。画面の話を読んで「OK！」を押してな。', snap: function () { setTimeout(function () { if (TUT.dlg || !TUT.on || !TSTEPS[tutIdx()] || TSTEPS[tutIdx()].k !== 'buy') return; tutDlg(['ここがショップやで。武器や防具や服を、コインで買えるよ。', '最初の1本目は、ミミからプレゼントや！\n「使い込んだ短剣」をあげるで。' + (TUT.test ? '（テスト中やから、実際には増えへんよ）' : ''), 'コインは、石を掘ったり、敵を倒したり、ゲームセンターで遊んだりして貯めるんやで。\n次は、もらった短剣を身につけてみよう！'], function () { TUT.pend = 'buy'; tutDone('buy'); }); }, 500); } },
-    { k: 'equip', t: '⚔ もらった武器を身につけよう', s: '「⚔️ 装備」タブで、武器のマスをタップ → もらった短剣をタップ。つけると見た目と強さが変わるよ。', test: function () { return JSON.stringify(player.equip || {}) !== TUT.e0; }, snap: function () { TUT.e0 = JSON.stringify(player.equip || {}); } },
+    { k: 'equip', t: '⚔ もらった武器を身につけよう', s: '「⚔️ 装備」タブで、武器のマスをタップ → もらった短剣をタップ。つけると見た目と強さが変わるよ。', test: function () { return JSON.stringify(player.equip || {}) !== TUT.e0 || !!(player.equip && player.equip.weapon); }, snap: function () { TUT.e0 = JSON.stringify(player.equip || {}); } },
     { k: 'mkt', t: '💱 取引所で装備を出品してみよう', s: '閉じて、矢印の「取引所」へ。「➕ 出す」タブで装備をタップ → 値段を決めて出品。プレイヤー同士で売り買いできる場所やで。（今回は出さなくてOK、画面を開けたらクリア）', door: 'exch', test: function () { return $('mkt').classList.contains('on') && mkTab === 1 && !!mkSel; } },
     { k: 'lib', t: '📚 図書館をのぞいてみよう', s: '矢印の「図書館」に入ろう。装備もモンスターもオパールのことも、全部ここで調べられるよ。', door: 'lib', test: function () { return inLib; } },
     { k: 'map', t: '🗺 マップを開こう', s: '図書館を出て、画面の上の「🚪 マップへ」をタップ。世界の鉱山が見えるよ。', test: function () { return $('map').classList.contains('on'); } },
@@ -10439,6 +10464,11 @@ var TB = {
     }
     tutArrow(scr || fieldOn ? st : null);
     if (TUT.pend) { if (!TUT.busy && Date.now() >= TUT.retryAt) tutDone(TUT.pend); return; }
+    if (!TUT.busy && !TUT.dlg && !TUT.test && (st.k === 'equip' || st.k === 'mkt' || st.k === 'lib' || st.k === 'map' || st.k === 'mine')) {
+      // v56：先の手順をもう満たしているなら、飛ばした手順もクリアにする（詰まり防止）
+      var ahead = false; try { ahead = st.k === 'mine' ? ((player.digs || 0) > 0 || !!(player.mines && Object.keys(player.mines).length)) : (TSTEPS[7].test() || (player.digs || 0) > 0); } catch (e) {}
+      if (ahead) { TUT.pend = st.k; tutDone(st.k); return; }
+    }
     if (!TUT.busy && !TUT.dlg && st.test) { var ok = false; try { ok = st.test(); } catch (e) {} if (ok) { TUT.pend = st.k; tutDone(st.k); } }
   }
   $('tutB').addEventListener('click', function (e) {
