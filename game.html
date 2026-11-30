@@ -3230,7 +3230,8 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       var h = HEAD;
       if (!ps.length) h += '<p class="tiny">いま、遊んでいる人はいないよ</p>';
       ps.forEach(function (p) {
-        var sc = at[p.id], m = p.room ? MBY[p.room.mine] : null, where, ic, btn = '';
+        var sc = (p.scene && WARP_SC[p.scene]) ? p.scene : at[p.id], m = p.room ? MBY[p.room.mine] : null, where, ic, btn = '';
+        if (!sc && p.scene && /^[0-9a-f-]{36}$/.test(p.scene) && !p.room) { p.room = { id: p.scene, mine: '', status: 'playing' }; }
         if (p.room && !sc) { where = (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（待合室）'); ic = '⛏️'; btn = '<button type="button" data-warp="' + esc(p.room.id) + '">近くに行く</button>'; }
         else if (sc && WARP_SC[sc]) { where = WARP_SC[sc][0]; ic = WARP_SC[sc][2]; btn = '<button type="button" data-wsc="' + sc + '" data-wid="' + esc(p.id) + '">近くに行く</button>'; }
         else if (p.act === 'dig' || p.act === 'kill') { where = '鉱山でひとり掘り中（ひとり用は近くに行けません）'; ic = '⛏️'; }
@@ -3301,8 +3302,9 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       if (window.supabase && window.supabase.createClient) return cb(true);
       var sc = document.createElement('script'); sc.src = LIB; sc.onload = function () { cb(!!(window.supabase && window.supabase.createClient)); }; sc.onerror = function () { cb(false); }; document.head.appendChild(sc);
     }
+    function sceneRep(sc) { try { if (window.__RT_MOCK) return; var tk = (typeof token !== 'undefined') ? token : ''; if (!tk) return; fetch(API.replace(/opa-game$/, 'opa-warp'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'scene', token: tk, scene: sc || '' }) }).catch(function () {}); } catch (e) {} }
     function join(roomId, me, h, done) {
-      leave();
+      leave(); sceneRep(roomId);
       if (window.__RT_MOCK) { // テスト用：同じブラウザ内の別タブと通信
         var bc = new BroadcastChannel('opa_rt_' + roomId), pm = {}, c = { send: function (p) { bc.postMessage({ k: 'm', p: p }); }, leave: function () { bc.postMessage({ k: 'bye', id: me.id }); bc.close(); } };
         var pub = function () { bc.postMessage({ k: 'hello', me: me }); }, vals = function () { return Object.keys(pm).map(function (k) { return pm[k]; }); };
@@ -3321,7 +3323,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
         } catch (e) { if (done) done(false); }
       });
     }
-    function leave() { if (cur) { try { cur.leave(); } catch (e) {} cur = null; } }
+    function leave() { if (cur) { try { cur.leave(); } catch (e) {} cur = null; sceneRep(''); } }
     // 店主の「どこにいるか」探し：各場所の通信路をのぞくだけ（自分は載らない＝誰にも見えない）。names の各場所にいる人の id を返す
     function scan(names, cb) {
       loadLib(function (ok) {
