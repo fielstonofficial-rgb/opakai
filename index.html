@@ -1872,7 +1872,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       li.appendChild(avatar(g.is_admin ? 'amon' : 'guest', g.color, g.nickname, g.icon));
       var w = el('span', 'who'); w.appendChild(el('span', 'nm', g.nickname)); if (g.bio) w.appendChild(el('span', 'bio', g.bio)); li.appendChild(w);
       if (mine) li.appendChild(el('small', null, 'あなた'));
-      if (isAdmin() && typeof g.ago === 'number') {   // 運営の画面だけ：居場所と、最後に動いた時間
+      if (typeof g.ago === 'number') {   // みんなに見える：居場所と、最後に動いた時間
         var pl = g.place || WHERE[g.nickname] || 'chat';
         var plT = pl === 'mine' ? '⛏ 鉱山の部屋' : (pl === 'game' ? '🎮 ゲーム中' : '💬 チャット');
         var agT = g.ago < 90 ? 'いま' : (g.ago < 3600 ? Math.floor(g.ago / 60) + '分前' : Math.floor(g.ago / 3600) + '時間前');
@@ -1909,7 +1909,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       ul.appendChild(el('li', 'grp', GL[k] + (k === 'chat' ? '' : '（' + arr.length + '人）')));
       arr.forEach(addP);
     });
-    ul.appendChild(el('li', 'grp', '版：11/29 ショップに買った人の名前'));
+    ul.appendChild(el('li', 'grp', '版：12/01 ログイン一覧に「何分・何時間前」を表示'));
   }
 
   // ===== お知らせボックス＋プッシュ通知（opa-notice） =====
