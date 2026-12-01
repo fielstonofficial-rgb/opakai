@@ -1229,7 +1229,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       <svg id="mapSvg" viewBox="0 -87 720 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div id="pins"></div>
     </div>
-    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v57（店主だけ：遊んでいる人のいる場所へ近くに行くボタン・チュートリアルの詰まりを修正・合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
+    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v59（店主の緊急ワープ：ひとり掘りの人にも「近くに行く」が出る・場所へ近くに行くボタン・チュートリアルの詰まりを修正・合図の送信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
     <p class="tiny" style="margin:6px 14px 0">ピンは実際の場所です（ヤワーだけ、コロイッドに近すぎるので少しずらした）。エリアは、レベルが上がると順番に開くよ</p>
     <div class="quest" id="quest"></div>
     <div id="mapList"></div>
@@ -1436,7 +1436,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
   function toast(m) { if (typeof fieldOn !== 'undefined' && fieldOn && !inTown && !/つながり|エラー|失敗|もう一回/.test(m)) return; var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(function () { t.style.display = 'none'; }, 2200); }
   var qAt = 0; function toastQ() { var n = Date.now(); if (n - qAt < 6000) return; qAt = n; floatTxtQ(); }
   function floatTxtQ() { try { if (typeof floatTxt === 'function' && typeof hero !== 'undefined') floatTxt(hero.x, hero.y - 110, 'とどかない…', 'y'); } catch (e) {} }
-  function show(id) { ['load', 'open', 'make', 'map', 'field', 'play'].forEach(function (x) { $(x).classList.toggle('on', x === id); }); if (typeof gmTogUi === 'function') gmTogUi(); fieldOn = (id === 'field'); if (fieldOn) startLoop(); if (typeof BGM !== 'undefined' && BGM) if (id !== 'open') themeStop(); BGM.set(({ field: (inTown ? 'town' : 'field'), play: 'dig' })[id] || (id === 'open' && !THEME.on && THEME.failed ? 'map' : null)); }
+  function show(id) { if (id !== 'field' && typeof RT !== 'undefined' && RT.sceneRep) RT.sceneRep('ui-' + id); ['load', 'open', 'make', 'map', 'field', 'play'].forEach(function (x) { $(x).classList.toggle('on', x === id); }); if (typeof gmTogUi === 'function') gmTogUi(); fieldOn = (id === 'field'); if (fieldOn) startLoop(); if (typeof BGM !== 'undefined' && BGM) if (id !== 'open') themeStop(); BGM.set(({ field: (inTown ? 'town' : 'field'), play: 'dig' })[id] || (id === 'open' && !THEME.on && THEME.failed ? 'map' : null)); }
 
   /* ---------- 音・振動 ---------- */
   var ac = null;
@@ -3195,6 +3195,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
     var partyReq = fetch(API.replace(/opa-game$/, 'opa-party'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'list', token: token }) }).then(function (r) { return r.json(); }).catch(function () { return { rooms: [] }; });
     api({ action: 'room_my' }).then(function (j) {
       var mine = (j.room && j.room.status !== 'closed') ? j.room : null;
+      if (mine && mine.status === 'playing' && mine.members.length <= 1 && amHostOf(mine) && !(room && room.id === mine.id)) { api({ action: 'room_leave', room: mine.id }); mine = null; }
       if (mine && !(mine.status === 'lobby' && mine.members.length <= 1 && amHostOf(mine))) { sh.classList.remove('on'); openLobby(mine); toast('入ってる待合室に戻ったよ'); return; }
       return partyReq.then(function (pj) {
         var rs = (pj && pj.rooms || []).filter(function (x) { var m = MBY[x.mine]; return m && isOpen(m); });
@@ -3235,7 +3236,8 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
         if (p.room && !sc) { where = (m ? m.nm : '鉱山') + (p.room.status === 'playing' ? '（掘り中）' : '（待合室）'); ic = '⛏️'; btn = '<button type="button" data-warp="' + esc(p.room.id) + '">近くに行く</button>'; }
         else if (sc && WARP_SC[sc]) { where = WARP_SC[sc][0]; ic = WARP_SC[sc][2]; btn = '<button type="button" data-wsc="' + sc + '" data-wid="' + esc(p.id) + '">近くに行く</button>'; }
         else if (p.act === 'dig' || p.act === 'kill') { where = '鉱山でひとり掘り中'; ic = '⛏️'; btn = '<button type="button" disabled style="opacity:.45">ひとり用で行けません</button>'; }
-        else { where = p.place === 'game' ? 'ゲーム中（ひとり用の画面：店・本・地図など）' : 'チャット中'; btn = p.place === 'game' ? '<button type="button" disabled style="opacity:.45">ひとり用で行けません</button>' : ''; ic = p.place === 'game' ? '🎲' : '💬'; }
+        else if (/^ui-/.test(p.scene || '')) { var UI = { 'ui-map': '地図を見ています', 'ui-open': 'タイトル画面', 'ui-make': 'キャラ作成中', 'ui-play': 'ミニゲーム中', 'ui-load': '読み込み中' }; where = UI[p.scene] || '画面を見ています'; ic = '🗺️'; btn = '<button type="button" disabled style="opacity:.45">場所がない画面です</button>'; }
+        else { where = p.place === 'game' ? 'ゲーム中（古い版の画面かも・場所不明）' : 'チャット中'; btn = p.place === 'game' ? '<button type="button" disabled style="opacity:.45">ひとり用で行けません</button>' : ''; ic = p.place === 'game' ? '🎲' : '💬'; }
         h += '<div class="it"><div class="ic">' + ic + '</div><div class="tx"><b>' + esc(p.name) + '</b>Lv' + p.lv + '　' + esc(where) + '</div>' + btn + '</div>';
       });
       box.innerHTML = h;
@@ -3274,10 +3276,21 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
   });
   $('ptyCancel').addEventListener('click', function () { $('ptySheet').classList.remove('on'); });
   $('ptySheet').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('on'); });
+  /* おまかせ合流：同じ鉱山で待っている人がいればそこへ、いなければ自分が部屋を作る */
+  function partyList() { return fetch(API.replace(/opa-game$/, 'opa-party'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'list', token: token }) }).then(function (r) { return r.json(); }).then(function (j) { return (j && j.rooms) || []; }).catch(function () { return []; }); }
+  function waitingFor(rs, mid) { return rs.filter(function (x) { return x.mine === mid && x.n < x.max; })[0] || null; }
   $('minePty').addEventListener('click', function () {
-    if (!sheetMine) return; var btn = this; btn.disabled = true;
-    api({ action: 'room_create', mine: sheetMine }).then(function (j) { btn.disabled = false; if (j.room) openLobby(j.room); else toast(j.message || '部屋を作れませんでした'); });
+    if (!sheetMine) return; var btn = this, mid = sheetMine; btn.disabled = true;
+    function make() { api({ action: 'room_create', mine: mid }).then(function (j) { btn.disabled = false; if (j.room) openLobby(j.room); else toast(j.message || '部屋を作れませんでした'); }).catch(function () { btn.disabled = false; toast('つながりませんでした。もう一度お試しください'); }); }
+    partyList().then(function (rs) {
+      var w = waitingFor(rs, mid); if (!w) { make(); return; }
+      fetch(API.replace(/opa-game$/, 'opa-party'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'join', token: token, room: w.room }) }).then(function (r) { return r.json(); }).then(function (j) { if (j.room) { btn.disabled = false; $('mineSheet').classList.remove('on'); openLobby(j.room); toast(w.host + ' さんの待合室に入ったよ！'); } else make(); }).catch(make);
+    });
   });
+  function mineWaitLabel(id) {
+    var b = $('minePty'); if (!b) return; b.textContent = '👥 みんなで掘る（2〜5人）';
+    partyList().then(function (rs) { if (sheetMine !== id) return; var w = waitingFor(rs, id); if (w) { b.textContent = '👥 ' + w.host + ' さんが待ってるよ！いっしょに掘る（' + w.n + '/' + w.max + '人）'; b.style.borderColor = '#4ade80'; } else b.style.borderColor = ''; });
+  }
   function beginParty() {
     var r = room; closeLobby(); partyN = r.members.length; sfx(2);
     toast('スタート！ ' + partyN + '人で掘るよ（掘る速さ ×' + MULT[Math.min(partyN, 5) - 1] + '）');
@@ -3346,7 +3359,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
         }, 2500);
       });
     }
-    return { scan: scan, join: join, leave: leave, track: function (m) { if (cur && cur.track) cur.track(m); }, send: function (p) { if (cur) cur.send(p); }, on: function () { return !!cur; } };
+    return { scan: scan, sceneRep: sceneRep, join: join, leave: leave, track: function (m) { if (cur && cur.track) cur.track(m); }, send: function (p) { if (cur) cur.send(p); }, on: function () { return !!cur; } };
   })();
   var gmTalkAt = 0;
   var rtOn = false, peers = {}, rtLast = 0, rtWas = false, shared = false;
@@ -7124,6 +7137,7 @@ var TB = {
   }
   if (window.__RT_MOCK) window.__rtTest = function (r) { room = r; partyN = r.members.length; enterMine(r.mine); };
   function rtStop() {
+    if (window._soloRoom) { var sr = window._soloRoom; window._soloRoom = null; try { api({ action: 'room_leave', room: sr }); } catch (e) {} if (room && room.id === sr) { room = null; partyN = 1; } }
     rtOn = false; RT.leave(); Object.keys(peers).forEach(function (id) { if (peers[id].el) peers[id].el.remove(); }); peers = {}; shared = false;
     spots.forEach(function (sp) { if (sp.by) rtFree(sp); });
   }
@@ -7585,7 +7599,7 @@ var TB = {
     var sg = m.sig.map(function (sid) { var s = BY[sid], n = (player.stones || {})[sid] || 0; return '<div class="sg"><span class="gem">' + gemHTML(sid) + '</span><div><b>' + s.nm + '</b><br><span style="color:var(--mut);font-size:12px">' + (n ? '見つけた ×' + n : 'まだ見つけていません') + '</span></div></div>'; }).join('');
     $('mineBody').innerHTML = '<h2>' + m.nm + '</h2><div class="ct">' + m.ct + '</div><div class="ab">' + m.about + '</div><div style="font-size:12px;color:var(--mut)">この鉱山の特産石</div>' + sg + '<div style="font-size:12px;color:var(--mut)">ここで掘った回数：' + minesDug(m) + '　／　' + (m.bs ? '<b style="color:#ff9a9a">パーティー専用（' + m.pn + '人以上）</b>　ボス「' + BSBY[m.id].bn + '」＆強さの目安 Lv' + m.bl : '目安 Lv' + m.lv + '〜（ここの敵は Lv' + m.lv + ' くらいの強さ）') + '</div>';
     $('mineGo').textContent = hasSeen('in:' + id) ? '⛏️ 掘りに行く' : '▶ この鉱山へ（ストーリー）';
-    $('mineSheet').classList.add('on');
+    $('mineSheet').classList.add('on'); mineWaitLabel(id);
   }
   $('mineSheet').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('on'); });
   $('mineCancel').addEventListener('click', function () { $('mineSheet').classList.remove('on'); });
@@ -10258,7 +10272,20 @@ var TB = {
     lastMine = id; LSset('opa_last_mine', id);
     if (inTown) leaveTown(); curMine = id; var m = MBY[id]; bsT = 5;
     $('fTtl').textContent = m.nm;
-    shared = !!(room && room.mine === id); buildField(); fieldHud(); show('field'); closeSheets(); gearUi(); if (shared) rtStart();
+    shared = !!(room && room.mine === id); buildField(); fieldHud(); show('field'); closeSheets(); gearUi(); if (shared) rtStart(); else soloBeacon(id);
+  }
+  /* ひとりで掘るときも、こっそり1人用の部屋を作る（店主が緊急時に、どの鉱山でも近くへ行けるように。パーティの表示や倍率は変わらない） */
+  function soloBeacon(id) {
+    var m = MBY[id]; if (room || !m || m.bs || !myMid || window.__RT_MOCK) return;
+    api({ action: 'room_create', mine: id }).then(function (j) {
+      if (!j || !j.room) return;
+      var rid = j.room.id;
+      return api({ action: 'room_start', room: rid }).then(function (k) {
+        var r = (k && k.room) || j.room;
+        if (room || curMine !== id || !$('field').classList.contains('on') || inTown) { api({ action: 'room_leave', room: rid }); return; }
+        room = r; partyN = 1; rtStart(); window._soloRoom = rid;
+      });
+    }).catch(function () {});
   }
   function startLoop() { if (fraf) return; flast = performance.now(); fraf = requestAnimationFrame(tick); }
   function tick(t) {
