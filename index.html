@@ -1802,6 +1802,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
   }
   function render(msgs) {
     var near = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 140;
+    msgs = msgs.slice().sort(function (a, b) { return (a.id > b.id) - (a.id < b.id); });   // サーバーから逆順で届いても、古い順に並べる
     var ids = {}, added = false, gotCat = false;
     msgs.forEach(function (m) { ids[m.id] = 1; });
     Object.keys(rows).forEach(function (id) { if (!ids[id]) { rows[id].remove(); delete rows[id]; added = true; } });
@@ -1814,6 +1815,10 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       if (typingNode) stream.insertBefore(r, typingNode); else stream.appendChild(r);
       if (m.kind === 'cat') gotCat = true;
     });
+    // すでに並び順がおかしくなっていたら、古い順に並べ直す
+    var prevR = null, bad = false;
+    msgs.forEach(function (m) { var r = rows[m.id]; if (!r) return; if (prevR && !(prevR.compareDocumentPosition(r) & 4)) bad = true; prevR = r; });
+    if (bad) { msgs.forEach(function (m) { var r = rows[m.id]; if (!r) return; if (typingNode) stream.insertBefore(r, typingNode); else stream.appendChild(r); }); added = true; first = true; }
     if (gotCat && typingNode) { typingNode.remove(); typingNode = null; }
     pendDrop(msgs, newMine);
     if (added && (near || first)) toBottom();
@@ -1909,7 +1914,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       ul.appendChild(el('li', 'grp', GL[k] + (k === 'chat' ? '' : '（' + arr.length + '人）')));
       arr.forEach(addP);
     });
-    ul.appendChild(el('li', 'grp', '版：12/01 ログイン一覧に「何分・何時間前」を表示'));
+    ul.appendChild(el('li', 'grp', '版：12/01b チャットの並び順を直した・ログイン一覧に「何分前」'));
   }
 
   // ===== お知らせボックス＋プッシュ通知（opa-notice） =====
