@@ -1229,7 +1229,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       <svg id="mapSvg" viewBox="0 -87 720 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div id="pins"></div>
     </div>
-    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v60（鉱山は全員共有：同じ鉱山に入ると自動で仲間と同じ場所・ホストが抜けたら引き継ぎ・信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
+    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v61（鉱山の合流を、通信がおそい端末でも切れないように直した・信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
     <p class="tiny" style="margin:6px 14px 0">ピンは実際の場所です（ヤワーだけ、コロイッドに近すぎるので少しずらした）。エリアは、レベルが上がると順番に開くよ</p>
     <div class="quest" id="quest"></div>
     <div id="mapList"></div>
@@ -10294,14 +10294,23 @@ var TB = {
   function joinOpenMine(id) {
     var done = false;
     function solo() { if (done) return; done = true; openField(id); }
-    var tm = setTimeout(solo, 4000);
-    mineApi({ action: 'enter', mine: id }).then(function (j) {
-      clearTimeout(tm); if (done) { if (j && j.room) mineApi({ action: 'leave', room: j.room.id }); return; }
-      done = true;
-      if (!j || !j.room) { openField(id); return; }
-      room = j.room; partyN = room.members.length; openField(id); window._soloRoom = j.room.id;
-      if (partyN > 1) toast('いま ' + partyN + '人で掘ってるよ（掘る速さ ×' + MULT[Math.min(partyN, 5) - 1] + '）');
+    var tm = setTimeout(solo, 9000);   // 通信がおそい端末でも待つ（9秒）。それでもだめなら、ひとりで掘りはじめる
+    function attach(j) {
+      room = j.room; partyN = room.members.length; window._soloRoom = j.room.id;
       clearInterval(openTimer); openTimer = setInterval(openPoll, 6000);
+    }
+    mineApi({ action: 'enter', mine: id }).then(function (j) {
+      clearTimeout(tm);
+      if (!j || !j.room) { if (!done) { done = true; openField(id); } return; }
+      if (done) {
+        /* 先にひとりで掘りはじめていた場合：おくれて届いた部屋に、あとから合流する（抜けない） */
+        if (curMine === id && $('field').classList.contains('on') && !inTown && !room && !window._soloRoom) { room = j.room; partyN = room.members.length; rtStart(); attach(j); fieldHud(); if (partyN > 1) toast('仲間と合流したよ（' + partyN + '人）'); }
+        else mineApi({ action: 'leave', room: j.room.id });
+        return;
+      }
+      done = true;
+      room = j.room; partyN = room.members.length; openField(id); attach(j);
+      if (partyN > 1) toast('いま ' + partyN + '人で掘ってるよ（掘る速さ ×' + MULT[Math.min(partyN, 5) - 1] + '）');
     }).catch(function () { clearTimeout(tm); solo(); });
   }
   function startLoop() { if (fraf) return; flast = performance.now(); fraf = requestAnimationFrame(tick); }
