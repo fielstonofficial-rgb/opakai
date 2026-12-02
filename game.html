@@ -1229,7 +1229,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
       <svg id="mapSvg" viewBox="0 -87 720 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div id="pins"></div>
     </div>
-    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 パーティーの待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v61（鉱山の合流を、通信がおそい端末でも切れないように直した・信を修正・待合室にホストの「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
+    <button class="town-btn" id="toTown" type="button">🏘️ オパ会の町へ</button><button class="town-btn pty" id="toParty" type="button">🤝 いま鉱山にいる人・待合室</button><p class="tiny" style="margin:4px 14px 0;text-align:right;opacity:.6">版：v62（「いま鉱山にいる人」の一覧（みんなが見られる）と「いっしょに掘る」ボタン・の「入る」ボタン・カフェの配膳・店に剣／刀／斧／槍／ハンマーを追加・遠距離武器を値上げ・武器の特性）</p>
     <p class="tiny" style="margin:6px 14px 0">ピンは実際の場所です（ヤワーだけ、コロイッドに近すぎるので少しずらした）。エリアは、レベルが上がると順番に開くよ</p>
     <div class="quest" id="quest"></div>
     <div id="mapList"></div>
@@ -3193,13 +3193,23 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
   $('toParty').addEventListener('click', function () {
     actx(); sfx(0); var sh = $('ptySheet'); $('ptyList').innerHTML = '<p class="tiny">しらべてるよ…</p>'; sh.classList.add('on');
     var partyReq = fetch(API.replace(/opa-game$/, 'opa-party'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'list', token: token }) }).then(function (r) { return r.json(); }).catch(function () { return { rooms: [] }; });
+    var whoRooms = [], whoP = mineApi({ action: 'who' }).then(function (wj) { whoRooms = (wj && wj.rooms) || []; }).catch(function () {});
     api({ action: 'room_my' }).then(function (j) {
       var mine = (j.room && j.room.status !== 'closed') ? j.room : null;
       if (mine && mine.status === 'playing' && !(room && room.id === mine.id) && MBY[mine.mine] && !MBY[mine.mine].bs) { mineApi({ action: 'leave', room: mine.id }); mine = null; }
       if (mine && !(mine.status === 'lobby' && mine.members.length <= 1 && amHostOf(mine))) { sh.classList.remove('on'); openLobby(mine); toast('入ってる待合室に戻ったよ'); return; }
-      return partyReq.then(function (pj) {
+      return Promise.all([partyReq, whoP]).then(function (aa) {
+        var pj = aa[0];
         var rs = (pj && pj.rooms || []).filter(function (x) { var m = MBY[x.mine]; return m && isOpen(m); });
         var h = '';
+        var wr = whoRooms.filter(function (x) { return MBY[x.mine]; });
+        h += '<div class="sec">⛏️ いま鉱山にいる人（だれでも見られるよ・タップで一緒に掘れる）</div>';
+        if (!wr.length) h += '<p class="tiny">いま、鉱山にいる人はいないよ。鉱山に入ると、あなたが最初の1人になるよ。</p>';
+        wr.forEach(function (x) {
+          var m = MBY[x.mine], who = x.members.map(function (q) { return esc(q.name) + ' Lv' + q.lv; }).join('、');
+          var btn = x.mineIn ? '<button type="button" disabled style="opacity:.55">いま、ここにいるよ</button>' : (!isOpen(m) ? '<button type="button" disabled style="opacity:.55">Lv' + m.lv + 'で開くよ</button>' : (x.n >= x.max ? '<button type="button" disabled style="opacity:.55">満員（' + x.max + '人）</button>' : '<button type="button" class="eq" data-wj="' + esc(x.id) + '" data-wm="' + esc(x.mine) + '" style="min-width:96px">いっしょに掘る</button>'));
+          h += '<div class="it" style="border-color:#4ade80;background:rgba(74,222,128,.08)"><div class="ic">⛏️</div><div class="tx"><b>' + esc(m.nm) + '　' + x.n + '人</b>' + who + '</div>' + btn + '</div>';
+        });
         if (rs.length) {
           h += '<div class="sec">👑 いま、仲間をまっている人（タップで入れるよ）</div>' + rs.map(function (x) { var m = MBY[x.mine]; return '<div class="it" style="border-color:#4ade80;background:rgba(74,222,128,.10)"><div class="ic">👑</div><div class="tx"><b style="font-size:17px">' + esc(x.host) + ' さん</b>' + esc(m.nm) + '　' + x.n + ' / ' + x.max + '人</div><button type="button" class="eq" data-pj="' + esc(x.room) + '" style="min-width:96px;font-size:16px">入る</button></div>'; }).join('');
         } else { h += '<p class="tiny">いま、まっている人はいないよ。じぶんで部屋を作ってみてな。</p>'; }
@@ -3257,6 +3267,7 @@ body.inPk #hero2 .hb .fpk,body.inPk .gh .hb .fpk,body.inPk .hb .far,body.inPk .h
     }, 300);
   }
   $('ptyList').addEventListener('click', function (e) {
+    var wjb = e.target.closest('[data-wj]'); if (wjb) { if (wjb.disabled) return; $('ptySheet').classList.remove('on'); enterMine(wjb.dataset.wm, wjb.dataset.wj); return; }
     var ws = e.target.closest('[data-wsc]'); if (ws) { warpToScene(ws.dataset.wsc, ws.dataset.wid); return; }
     var wp = e.target.closest('[data-warp]');
     if (wp) { if (wp.disabled) return; wp.disabled = true;
@@ -7608,10 +7619,10 @@ var TB = {
   function soloOk() { return isGM() || myMid === '50f1aafd-48bd-44c2-818a-82511c993514'; }
   function bsOk(m) { if (soloOk()) return true; return !!(room && room.mine === m.id && room.status !== 'closed' && room.members && room.members.length >= m.pn); }
   function bsNeed(m) { toast('ここはパーティー専用。' + m.pn + '人以上で待合室に集まって、はじめてね'); }
-  function enterMine(id) {
+  function enterMine(id, rid) {
     curMine = id; var m = MBY[id];
     if (m && m.bs && !bsOk(m)) { bsNeed(m); return; }
-    function go() { if (m && !m.bs && !room && myMid && !window.__RT_MOCK) joinOpenMine(id); else openField(id); }
+    function go() { if (m && !m.bs && !room && myMid && !window.__RT_MOCK) joinOpenMine(id, rid); else openField(id); }
     if (!hasSeen('in:' + id)) {
       var pages = [{ k: 'title', m: m, n: MINES.indexOf(m) + 1 }].concat(m.intro);
       storyStart(pages, function () { markSeen('in:' + id); go(); }, m);
@@ -10291,7 +10302,7 @@ var TB = {
       }).catch(function () {});
     }).catch(function () {});
   }
-  function joinOpenMine(id) {
+  function joinOpenMine(id, rid) {
     var done = false;
     function solo() { if (done) return; done = true; openField(id); }
     var tm = setTimeout(solo, 9000);   // 通信がおそい端末でも待つ（9秒）。それでもだめなら、ひとりで掘りはじめる
@@ -10299,7 +10310,7 @@ var TB = {
       room = j.room; partyN = room.members.length; window._soloRoom = j.room.id;
       clearInterval(openTimer); openTimer = setInterval(openPoll, 6000);
     }
-    mineApi({ action: 'enter', mine: id }).then(function (j) {
+    (rid ? mineApi({ action: 'join', room: rid }).then(function (j0) { if (j0 && j0.room) return j0; if (j0 && j0.message) toast(j0.message); return mineApi({ action: 'enter', mine: id }); }) : mineApi({ action: 'enter', mine: id })).then(function (j) {
       clearTimeout(tm);
       if (!j || !j.room) { if (!done) { done = true; openField(id); } return; }
       if (done) {
