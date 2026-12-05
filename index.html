@@ -1370,6 +1370,7 @@ html[lang="ko"] .topic .theme .q::before{content:"주제 \25BE"}html[lang="ko"] 
     <img class="logo" data-cat="logo" alt="" width="44" height="44">
     <h2 id="wTitle"><span class="amon">AMON</span>オパール会議室へ、ようこそ</h2>
     <p id="wLead"></p>
+    <div id="passTop"><button class="guestbtn" type="button" id="passLink"><b>🔐 登録ずみの人はこちら</b><small>ブラウザを変えた・機種変更したときも、ニックネーム＋数字4つで入れます</small></button><div class="gdiv"><span>はじめての方は</span></div></div>
     <div id="guestRow" hidden>
       <button class="guestbtn" type="button" id="guestBtn"><b>👤 ゲストで入る</b><small id="guestBtnS">コード不要・ニックネームだけ・6時間入れます</small></button>
       <div class="gdiv"><span>招待コードをお持ちの方は</span></div>
@@ -1384,11 +1385,42 @@ html[lang="ko"] .topic .theme .q::before{content:"주제 \25BE"}html[lang="ko"] 
     <div class="swatches" role="radiogroup" aria-labelledby="swLabel" id="swatches"></div>
     <label for="bioInput">ひとこと（なくてもOK）</label>
     <input type="text" id="bioInput" maxlength="20" placeholder="例：ブラックオパール集めてます">
+    <div id="passSet" hidden><label for="passNew">🔐 パスワード（数字4つ。ブラウザを変えても、これで入れます）</label>
+    <input type="text" id="passNew" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="数字4つ" aria-label="パスワード（数字4つ）">
+    <p class="fine" id="passMsg" role="status"></p><button class="chip" type="button" id="passSave">パスワードを保存</button> <button class="chip" type="button" id="passStore2">💾 ID・パスワードをこの端末に保存</button></div>
     <p class="fine" id="wErr" role="alert"></p>
     <div class="wbtns"><button class="send go" type="submit" id="wGo">入室する</button><button class="wback" type="button" id="wBack" hidden>戻る</button></div>
     <p class="fine" id="xfer">機種変更のときは、「引き継ぎコード」を招待コードの欄に入れてな（ニックネームは空でOK）。</p>
     <p class="fine" id="ownerRow"><button class="chip" type="button" id="ownerLink">🔑 店主ログイン（番号）</button></p>
     <p class="note fine">お金や住所などの個人情報は、書かないでね。</p>
+  </form>
+</div>
+<div class="overlay" id="passLogin" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden>
+  <form class="welcome frame-vivid" id="passForm" autocomplete="on">
+    <h2 id="pTitle">登録ずみの人はこちら</h2>
+    <p>ニックネームと、決めた「数字4つ」を入れてな。</p>
+    <label for="passNick">ニックネーム</label>
+    <input type="text" id="passNick" name="username" maxlength="12" autocomplete="username" aria-label="ニックネーム">
+    <label for="passIn">数字4つ（パスワード）</label>
+    <input type="password" id="passIn" name="password" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" aria-label="パスワード（数字4つ）" placeholder="●●●●">
+    <p class="fine" id="passErr" role="alert" style="color:#c0392b;min-height:18px"></p>
+    <div class="wbtns"><button class="send go" type="submit" id="passGo">入る</button><button class="wback" type="button" id="passBack">戻る</button></div>
+    <p class="fine"><button class="chip" type="button" id="passStore">💾 ID（ニックネーム）とパスワードを保存</button></p>
+    <p class="fine" id="passStoreMsg" role="status"></p>
+    <p class="fine">「保存」を押しておくと、次からはブラウザが自動で入れてくれるで。</p>
+    <p class="fine">数字をまだ決めてない／忘れた人は、店主のLINEに「入れない」と送ってな。引き継ぎコードを送ります。</p>
+  </form>
+</div>
+<div class="overlay" id="pinSet" role="dialog" aria-modal="true" aria-labelledby="pnTitle" hidden>
+  <form class="welcome frame-vivid" id="pinForm" autocomplete="on">
+    <h2 id="pnTitle">🔐 数字4つ、決めてな</h2>
+    <p>ブラウザを変えたり、スマホを替えたりしても、<b id="pnNick"></b> のまま入れるようになります。</p>
+    <input type="text" id="pnUser" name="username" autocomplete="username" hidden tabindex="-1" aria-hidden="true">
+    <label for="pnPin">数字4つ（パスワード）</label>
+    <input type="password" id="pnPin" name="new-password" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" aria-label="パスワード（数字4つ）" placeholder="●●●●">
+    <p class="fine" id="pnErr" role="alert" style="color:#c0392b;min-height:18px"></p>
+    <div class="wbtns"><button class="send go" type="submit" id="pnGo">保存する</button><button class="wback" type="button" id="pnLater">あとで</button></div>
+    <p class="fine">誕生日や1234など、かんたんな数字は使えません。忘れたら、店主に「入れない」と連絡してな。</p>
   </form>
 </div>
 <div class="overlay" id="ownerLogin" role="dialog" aria-modal="true" aria-labelledby="oTitle" hidden>
@@ -1601,6 +1633,10 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
     return fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { j._s = r.status; return j; }); });
   }
+  function api2(fn, body) {
+    return fetch(API.replace(/opa-room$/, fn), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j._s = r.status; return j; }); });
+  }
   /* ---- 🌐 自動翻訳（v2026-11-16）：他の人の発言を、自分の言語に訳して下に出す ---- */
   var TR = { lang: 'ja', on: true, mem: {}, pend: {} };
   var TR_LANGS = [['ja', '日本語'], ['en', 'English'], ['zh-CN', '中文（简体）'], ['zh-TW', '中文（繁體）'], ['ko', '한국어'], ['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['es', 'Español'], ['pt', 'Português'], ['hi', 'हिन्दी'], ['ar', 'العربية'], ['ms', 'Bahasa Melayu'], ['ta', 'தமிழ்'], ['th', 'ไทย'], ['vi', 'Tiếng Việt'], ['id', 'Bahasa Indonesia'], ['tl', 'Filipino']];
@@ -1734,7 +1770,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
     appEl.hidden = (m !== 'chat');
     $('welcome').hidden = (m !== 'join');
     $('kicked').hidden = (m !== 'kick');
-    $('ownerLogin').hidden = true;
+    $('ownerLogin').hidden = true; $('passLogin').hidden = true; if (m !== 'chat') $('pinSet').hidden = true;
     document.body.classList.toggle('admin-on', m === 'chat' && isAdmin());
   }
 
@@ -1914,7 +1950,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       ul.appendChild(el('li', 'grp', GL[k] + (k === 'chat' ? '' : '（' + arr.length + '人）')));
       arr.forEach(addP);
     });
-    ul.appendChild(el('li', 'grp', '版：12/01b チャットの並び順を直した・ログイン一覧に「何分前」'));
+    ul.appendChild(el('li', 'grp', '版：12/05b 数字4つのパスワードでログイン（ブラウザを変えても入れる）・チャットの並び順を直した・ログイン一覧に「何分前」'));
   }
 
   // ===== お知らせボックス＋プッシュ通知（opa-notice） =====
@@ -2238,7 +2274,28 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
     h.addEventListener('click', function () { helpOpen(); });
   }
   function helpOpen() { try { LS.set('opa_help_seen', '1'); } catch (e) {} helpHintOff(); $('helpPanel').hidden = false; }
-  function begin() { mode('chat'); poll().then(loop); setTimeout(helpHintOn, 900); }
+  function begin() { mode('chat'); poll().then(loop); setTimeout(helpHintOn, 900); setTimeout(passNudge, 2500); }
+  function passNudge() {
+    if (!token || isAdmin() || LS.get('opa_guest') === '1') return;
+    try { if (sessionStorage.getItem('opa_pn')) return; } catch (e) {}
+    api2('opa-pass', { action: 'status', token: token }).then(function (j) {
+      if (!j || !j.ok) return;
+      if (j.nickname) LS.set('opa_nick', j.nickname);
+      if (j.eligible && !j.has) { $('pnNick').textContent = j.nickname || ''; $('pnUser').value = j.nickname || ''; $('pnPin').value = ''; $('pnErr').textContent = ''; $('pinSet').hidden = false; setTimeout(function () { try { $('pnPin').focus(); } catch (e) {} }, 150); }
+    }).catch(function () {});
+  }
+  $('pnLater').addEventListener('click', function () { try { sessionStorage.setItem('opa_pn', '1'); } catch (e) {} $('pinSet').hidden = true; });
+  $('pinForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pw = $('pnPin').value.trim();
+    if (!/^\d{4}$/.test(pw)) { $('pnErr').textContent = '数字4つで入れてな'; return; }
+    $('pnGo').disabled = true; $('pnErr').textContent = '';
+    api2('opa-pass', { action: 'set', token: token, pass: pw }).then(function (j) {
+      $('pnGo').disabled = false;
+      if (j.ok) { var nk = $('pnUser').value; if (nk) saveCred(nk, pw); try { sessionStorage.setItem('opa_pn', '1'); } catch (e) {} $('pnPin').value = ''; $('pinSet').hidden = true; toast('保存したで。次からブラウザを変えても、ニックネーム＋この数字で入れるよ🔐'); }
+      else $('pnErr').textContent = j.message || '保存できませんでした';
+    }).catch(function () { $('pnGo').disabled = false; $('pnErr').textContent = 'つながらへんかった。もう一回な'; });
+  });
 
   /* ---- 画像（LINEみたいに：小さく出て、押すと大きく） ---- */
   var imgCache = {};
@@ -2489,7 +2546,7 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
     $('wTitle').innerHTML = '<span class="amon">AMON</span>オパール会議室へ、ようこそ';
     $('wLead').textContent = '招待コードとニックネームを入れたら、すぐ入れます。LINEの名前は出ません。';
     $('codeRow').hidden = false; nickInput.disabled = false; nickInput.value = ''; codeInput.value = '';
-    $('wGo').textContent = '入室する'; $('wBack').hidden = true; $('xfer').hidden = false; $('ownerRow').hidden = false; $('wErr').textContent = '';
+    $('wGo').textContent = '入室する'; $('wBack').hidden = true; $('xfer').hidden = false; $('ownerRow').hidden = false; $('passTop').hidden = false; $('passSet').hidden = true; $('wErr').textContent = '';
     draft = { icon: ICONS[1], color: COLORS[0][0] }; bioInput.value = ''; paintPrev(); mode('join');
     // ゲスト入場：店主が開放している間だけ、ボタンを出す
     $('guestRow').hidden = true;
@@ -2500,7 +2557,9 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
     $('wTitle').textContent = '設定';
     $('wLead').textContent = 'アイコン、色、ひとことを変えられます。ニックネームは変えられません。';
     $('guestRow').hidden = true;
-    $('codeRow').hidden = true; nickInput.disabled = true; nickInput.value = me.nickname; $('xfer').hidden = true; $('ownerRow').hidden = isAdmin(); $('wErr').textContent = '';
+    $('codeRow').hidden = true; nickInput.disabled = true; nickInput.value = me.nickname; $('xfer').hidden = true; $('ownerRow').hidden = isAdmin(); $('passTop').hidden = true; $('wErr').textContent = '';
+    var canPass = !isAdmin() && LS.get('opa_guest') !== '1'; $('passSet').hidden = !canPass; $('passNew').value = ''; $('passMsg').textContent = '';
+    if (canPass) api2('opa-pass', { action: 'status', token: token }).then(function (j) { if (j && j.ok) $('passMsg').textContent = j.has ? '✅ パスワードは決めてあります（変えたいときは、新しいのを入れて保存）' : '⚠️ まだ決めてません。決めておくと、ブラウザを変えても入れます'; }).catch(function () {});
     draft = { icon: me.icon || ICONS[1], color: me.color || COLORS[0][0] }; bioInput.value = me.bio || '';
     $('wGo').textContent = '保存する'; $('wBack').hidden = false; paintPrev();
     $('welcome').hidden = false;
@@ -2534,6 +2593,55 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
       if (j.token) { token = j.token; LS.set('opa_token', token); LS.set('opa_adm', '0'); LS.set('opa_guest', '1'); begin(); toast('ゲストで入ったで。6時間、楽しんでな'); }
       else { $('wErr').textContent = j.message || '入れませんでした'; if (j.error === 'guest_closed') $('guestRow').hidden = true; }
     }).catch(function () { $('guestBtn').disabled = false; $('wErr').textContent = 'つながらへんかった。電波を確認してもう一回な'; });
+  });
+
+  /* ---- 合言葉ログイン（違うブラウザ／機種変更でも、ニックネーム＋合言葉で入れる） ---- */
+  $('passLink').addEventListener('click', function () {
+    $('welcome').hidden = true; $('passLogin').hidden = false; $('passNick').value = nickInput.value.trim() || LS.get('opa_nick') || ''; $('passIn').value = ''; $('passErr').textContent = ''; $('passStoreMsg').textContent = ''; ($('passNick').value ? $('passIn') : $('passNick')).focus();
+    try { if (window.PasswordCredential && navigator.credentials && navigator.credentials.get) navigator.credentials.get({ password: true, mediation: 'optional' }).then(function (c) { if (c && c.id && c.password && !$('passLogin').hidden) { $('passNick').value = c.id; $('passIn').value = c.password; } }, function () {}); } catch (e) {}
+  });
+  function saveCred(id, pw) {
+    try {
+      if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+        return navigator.credentials.store(new PasswordCredential({ id: id, password: pw, name: id })).then(function () { return true; }, function () { return false; });
+      }
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  function credMsg(ok, el) {
+    el.textContent = ok ? '✅ このブラウザに保存したで。次からは自動で出てくるよ' : 'このブラウザは、ボタンでの保存に対応してません。入るときに出る「パスワードを保存」（iPhoneは「パスワードを保存」→OK）を押してな';
+  }
+  $('passStore').addEventListener('click', function () {
+    var nk = $('passNick').value.trim(), pw = $('passIn').value;
+    if (!nk || !pw) { $('passStoreMsg').textContent = '先にニックネームとパスワードを入れてな'; return; }
+    saveCred(nk, pw).then(function (ok) { credMsg(ok, $('passStoreMsg')); });
+  });
+  $('passStore2').addEventListener('click', function () {
+    var pw = $('passNew').value.trim();
+    if (!me || !pw) { $('passMsg').textContent = '先に上の欄にパスワードを入れてな'; return; }
+    saveCred(me.nickname, pw).then(function (ok) { credMsg(ok, $('passMsg')); });
+  });
+  $('passBack').addEventListener('click', function () { $('passLogin').hidden = true; $('welcome').hidden = false; });
+  $('passForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nk = $('passNick').value.trim(), pw = $('passIn').value;
+    if (!nk || !pw) { $('passErr').textContent = 'ニックネームとパスワードを入れてな'; return; }
+    $('passGo').disabled = true; $('passErr').textContent = '';
+    api2('opa-pass', { action: 'login', nickname: nk, pass: pw }).then(function (j) {
+      $('passGo').disabled = false; $('passIn').value = '';
+      if (j.token) { token = j.token; LS.set('opa_token', token); LS.set('opa_adm', '0'); LS.set('opa_guest', '0'); LS.set('opa_nick', j.nickname || nk); saveCred(nk, pw); $('passLogin').hidden = true; begin(); }
+      else $('passErr').textContent = j.message || '入れませんでした';
+    }).catch(function () { $('passGo').disabled = false; $('passErr').textContent = 'つながらへんかった。電波を確認してもう一回な'; });
+  });
+  $('passSave').addEventListener('click', function () {
+    var pw = $('passNew').value.trim();
+    if (!/^\d{4}$/.test(pw)) { $('passMsg').textContent = '数字4つで決めてな'; return; }
+    $('passSave').disabled = true;
+    api2('opa-pass', { action: 'set', token: token, pass: pw }).then(function (j) {
+      $('passSave').disabled = false;
+      if (j.ok) { if (me) saveCred(me.nickname, pw); $('passNew').value = ''; $('passMsg').textContent = '✅ 保存したで。忘れんように、メモしといてな'; toast('パスワードを保存したで'); }
+      else $('passMsg').textContent = j.message || '保存できませんでした';
+    }).catch(function () { $('passSave').disabled = false; $('passMsg').textContent = 'つながらへんかった。もう一回な'; });
   });
 
   /* ---- 店主ログイン（6〜10桁の番号） ---- */
