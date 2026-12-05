@@ -1419,8 +1419,8 @@ html[lang="ko"] .topic .theme .q::before{content:"주제 \25BE"}html[lang="ko"] 
     <label for="pnPin">数字4つ（パスワード）</label>
     <input type="password" id="pnPin" name="new-password" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" aria-label="パスワード（数字4つ）" placeholder="●●●●">
     <p class="fine" id="pnErr" role="alert" style="color:#c0392b;min-height:18px"></p>
-    <div class="wbtns"><button class="send go" type="submit" id="pnGo">保存する</button><button class="wback" type="button" id="pnLater">あとで</button></div>
-    <p class="fine">誕生日や1234など、かんたんな数字は使えません。忘れたら、店主に「入れない」と連絡してな。</p>
+    <div class="wbtns"><button class="send go" type="submit" id="pnGo">保存する</button><button class="wback" type="button" id="pnLater">今はしない</button></div>
+    <p class="fine">決めなくても、いつも通り使えます（「今はしない」を押すと、2週間は出ません）。設定⚙からいつでも決められます。誕生日や1234など、かんたんな数字は使えません。</p>
   </form>
 </div>
 <div class="overlay" id="ownerLogin" role="dialog" aria-modal="true" aria-labelledby="oTitle" hidden>
@@ -2277,14 +2277,14 @@ var CAT_IMG = {furan:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
   function begin() { mode('chat'); poll().then(loop); setTimeout(helpHintOn, 900); setTimeout(passNudge, 2500); }
   function passNudge() {
     if (!token || isAdmin() || LS.get('opa_guest') === '1') return;
-    try { if (sessionStorage.getItem('opa_pn')) return; } catch (e) {}
+    try { if (sessionStorage.getItem('opa_pn')) return; var sk = Number(LS.get('opa_pn_skip') || 0); if (sk && Date.now() - sk < 14 * 86400000) return; } catch (e) {}
     api2('opa-pass', { action: 'status', token: token }).then(function (j) {
       if (!j || !j.ok) return;
       if (j.nickname) LS.set('opa_nick', j.nickname);
       if (j.eligible && !j.has) { $('pnNick').textContent = j.nickname || ''; $('pnUser').value = j.nickname || ''; $('pnPin').value = ''; $('pnErr').textContent = ''; $('pinSet').hidden = false; setTimeout(function () { try { $('pnPin').focus(); } catch (e) {} }, 150); }
     }).catch(function () {});
   }
-  $('pnLater').addEventListener('click', function () { try { sessionStorage.setItem('opa_pn', '1'); } catch (e) {} $('pinSet').hidden = true; });
+  $('pnLater').addEventListener('click', function () { try { sessionStorage.setItem('opa_pn', '1'); } catch (e) {} LS.set('opa_pn_skip', String(Date.now())); $('pinSet').hidden = true; });
   $('pinForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var pw = $('pnPin').value.trim();
